@@ -41,6 +41,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float forcaPuloCabeca = 8f;
 
     private VidaJogador scriptVida;
+    private float velocidadeVerticalAntesDaFisica;
+    private float proximoDanoContato;
+    private readonly System.Collections.Generic.HashSet<GameObject> inimigosDerrotados = new System.Collections.Generic.HashSet<GameObject>();
 
     private bool estaNoChao;
 
@@ -53,7 +56,8 @@ public class PlayerController : MonoBehaviour
 
     public void TomarDano()
     {
-        fonteAudio.PlayOneShot(somDano);
+        if (fonteAudio != null && somDano != null)
+            fonteAudio.PlayOneShot(somDano);
     }
 
     private void Start()
@@ -146,6 +150,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        velocidadeVerticalAntesDaFisica = rb.linearVelocity.y;
         if (estaNoDash) return;
 
         rb.linearVelocity = new Vector2(direcaoHorizontal * velocidade, rb.linearVelocity.y);
@@ -202,30 +207,58 @@ public class PlayerController : MonoBehaviour
         yield return new WaitForSeconds(cooldownDash);
         podeDash = true;
     }
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        // Apenas o Goblin com colisor sólido nesta primeira implementação.
+        Goblin_bomba goblin = collision.collider.GetComponentInParent<Goblin_bomba>();
+        if (goblin == null || !goblin.CompareTag("Inimigo")) return;
+        if (inimigosDerrotados.Contains(goblin.gameObject)) return;
+
+        bool pisao = false;
+        if (!estaNoDash && velocidadeVerticalAntesDaFisica < -0.05f)
+        {
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (collision.GetContact(i).normal.y > 0.6f)
+                {
+                    pisao = true;
+                    break;
+                }
+            }
+        }
+
+        if (pisao)
+        {
+            inimigosDerrotados.Add(goblin.gameObject);
+            goblin.gameObject.SetActive(false);
+            Destroy(goblin.gameObject);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPuloCabeca);
+        }
+        else if (Time.time >= proximoDanoContato)
+        {
+            proximoDanoContato = Time.time + 0.75f;
+            TomarDano();
+            if (scriptVida != null) scriptVida.TomarDano(1);
+        }
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if (collision.CompareTag("Dano"))
         {
             TomarDano();
-            scriptVida.TomarDano(1);
+            if (scriptVida != null) scriptVida.TomarDano(1);
         }
-        // Verifica se o Trigger que encostou é o inimigo
-        if (collision.CompareTag("Inimigo"))
+        // Mantém a compatibilidade com os inimigos antigos que usam Trigger,
+        // mas exige que os pés estejam acima do centro do inimigo.
+        if (collision.CompareTag("Inimigo") && !estaNoDash &&
+            rb.linearVelocity.y < -0.05f &&
+            checadorDeChao.position.y >= collision.bounds.center.y &&
+            inimigosDerrotados.Add(collision.gameObject))
         {
-            Rigidbody2D rb = GetComponent<Rigidbody2D>();
-
-            // Só mata o inimigo se o player estiver caindo (velocidade Y <= 0)
-            if (rb != null && rb.linearVelocity.y <= 0.1f)
-            {
-                // 1. Dá o pulinho para cima
-                Vector2 vel = rb.linearVelocity;
-                vel.y = forcaPuloCabeca;
-                rb.linearVelocity = vel;
-
-                // 2. Destrói o Inimigo
-                Destroy(collision.gameObject);
-                Debug.Log("Pisa no inimigo acionado via Trigger do pé!");
-            }
+            collision.gameObject.SetActive(false);
+            Destroy(collision.gameObject);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPuloCabeca);
         }
     }
 }
