@@ -42,7 +42,6 @@ public class PlayerController : MonoBehaviour
 
     private VidaJogador scriptVida;
     private float velocidadeVerticalAntesDaFisica;
-    private float proximoDanoContato;
     private readonly System.Collections.Generic.HashSet<GameObject> inimigosDerrotados = new System.Collections.Generic.HashSet<GameObject>();
 
     private bool estaNoChao;
@@ -130,8 +129,7 @@ public class PlayerController : MonoBehaviour
             sprite.flipX = true;  // Olhando para a esquerda
         }
 
-        if ((pularAcao.WasPressedThisFrame() ||
-            (teclado != null && (teclado.wKey.wasPressedThisFrame || teclado.upArrowKey.wasPressedThisFrame))) && estaNoChao)
+        if (pularAcao.WasPressedThisFrame() && estaNoChao)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
         }
@@ -293,12 +291,7 @@ public class PlayerController : MonoBehaviour
             Destroy(goblin.gameObject);
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPuloCabeca);
         }
-        else if (Time.time >= proximoDanoContato)
-        {
-            proximoDanoContato = Time.time + 0.75f;
-            TomarDano();
-            if (scriptVida != null) scriptVida.TomarDano(1);
-        }
+
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
