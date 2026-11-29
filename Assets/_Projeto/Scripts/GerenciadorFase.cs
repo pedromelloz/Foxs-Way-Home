@@ -25,7 +25,16 @@ public class GerenciadorFase : MonoBehaviour
         // Verifica se quem encostou tem a Tag "Jogador" e se o jogador já não ganhou antes
         if (colisor.CompareTag("Jogador") && !jaGanhou)
         {
-            StartCoroutine(IniciarVitoria());
+            if (SceneManager.GetActiveScene().name == "Level01_Main")
+            {
+                jaGanhou = true;
+                var tela = new GameObject("FadeTransicaoFase");
+                tela.AddComponent<FadeTransicaoFase>().Iniciar("Level02");
+            }
+            else
+            {
+                StartCoroutine(IniciarVitoria());
+            }
         }
     }
 
@@ -50,5 +59,50 @@ public class GerenciadorFase : MonoBehaviour
 
         // 5. Carrega a próxima fase na fila do Build Settings
         SceneManager.LoadScene(1);
+    }
+}
+
+// Canvas temporário que permanece durante a troca de cena.
+public class FadeTransicaoFase : MonoBehaviour
+{
+    private const float Duracao = 0.8f;
+    private UnityEngine.UI.Image imagem;
+
+    public void Iniciar(string destino)
+    {
+        DontDestroyOnLoad(gameObject);
+        var canvas = gameObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 32767;
+        var painel = new GameObject("Preto", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+        painel.transform.SetParent(transform, false);
+        var rect = painel.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        imagem = painel.GetComponent<UnityEngine.UI.Image>();
+        imagem.color = new Color(0, 0, 0, 0);
+        imagem.raycastTarget = false;
+        StartCoroutine(Transicao(destino));
+    }
+
+    private IEnumerator Transicao(string destino)
+    {
+        Time.timeScale = 0f;
+        yield return Fade(0f, 1f);
+        yield return SceneManager.LoadSceneAsync(destino);
+        yield return Fade(1f, 0f);
+        Time.timeScale = 1f;
+        Destroy(gameObject);
+    }
+
+    private IEnumerator Fade(float inicio, float fim)
+    {
+        for (float t = 0f; t < Duracao; t += Time.unscaledDeltaTime)
+        {
+            imagem.color = new Color(0, 0, 0, Mathf.SmoothStep(inicio, fim, t / Duracao));
+            yield return null;
+        }
+        imagem.color = new Color(0, 0, 0, fim);
     }
 }
