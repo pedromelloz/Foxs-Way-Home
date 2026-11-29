@@ -10,6 +10,7 @@ TagManager:
   - Jogador
   - Dano
   - Inimigo
+  - hitkill
   layers:
   - Default
   - TransparentFX
