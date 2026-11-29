@@ -111,6 +111,14 @@ public class PlayerController : MonoBehaviour
         if (estaNoDash) return;
 
         direcaoHorizontal = moverAcao.ReadValue<float>();
+        var teclado = Keyboard.current;
+        if (teclado != null)
+        {
+            bool esquerda = teclado.aKey.isPressed || teclado.leftArrowKey.isPressed;
+            bool direita = teclado.dKey.isPressed || teclado.rightArrowKey.isPressed;
+            if (esquerda || direita)
+                direcaoHorizontal = (direita ? 1f : 0f) - (esquerda ? 1f : 0f);
+        }
 
         // 3. VIRA A RAPOSA (FLIP DO SPRITE)
         if (direcaoHorizontal > 0)
@@ -122,7 +130,8 @@ public class PlayerController : MonoBehaviour
             sprite.flipX = true;  // Olhando para a esquerda
         }
 
-        if (pularAcao.WasPressedThisFrame() && estaNoChao)
+        if ((pularAcao.WasPressedThisFrame() ||
+            (teclado != null && (teclado.wKey.wasPressedThisFrame || teclado.upArrowKey.wasPressedThisFrame))) && estaNoChao)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
         }
@@ -147,7 +156,7 @@ public class PlayerController : MonoBehaviour
         }
 
         if (estaNoDash || Keyboard.current == null ||
-            !Keyboard.current.downArrowKey.wasPressedThisFrame) return;
+            !(Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.sKey.wasPressedThisFrame)) return;
 
         int quantidade = colisorRaposa.GetContacts(contatosPlataforma);
         for (int i = 0; i < quantidade; i++)
