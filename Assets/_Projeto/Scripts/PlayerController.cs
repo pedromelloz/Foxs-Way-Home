@@ -267,6 +267,12 @@ public class PlayerController : MonoBehaviour
     }
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        if (collision.collider.CompareTag("hitkill"))
+        {
+            MorteInstantanea();
+            return;
+        }
+
         // Apenas o Goblin com colisor sólido nesta primeira implementação.
         Goblin_bomba goblin = collision.collider.GetComponentInParent<Goblin_bomba>();
         if (goblin == null || !goblin.CompareTag("Inimigo")) return;
@@ -295,8 +301,24 @@ public class PlayerController : MonoBehaviour
 
     }
 
+    private bool morteInstantaneaIniciada;
+
+    private void MorteInstantanea()
+    {
+        if (morteInstantaneaIniciada || scriptVida == null) return;
+        morteInstantaneaIniciada = true;
+        TomarDano();
+        scriptVida.TomarDano(int.MaxValue);
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        if (collision.CompareTag("hitkill"))
+        {
+            MorteInstantanea();
+            return;
+        }
+
         if (collision.CompareTag("Dano"))
         {
             TomarDano();
