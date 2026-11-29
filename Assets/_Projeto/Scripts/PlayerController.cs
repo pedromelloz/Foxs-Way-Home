@@ -46,6 +46,9 @@ public class PlayerController : MonoBehaviour
     private readonly System.Collections.Generic.HashSet<GameObject> inimigosDerrotados = new System.Collections.Generic.HashSet<GameObject>();
 
     private bool estaNoChao;
+    private Collider2D plataformaIgnorada;
+    private CapsuleCollider2D colisorRaposa;
+    private readonly ContactPoint2D[] contatosPlataforma = new ContactPoint2D[16];
 
     private Rigidbody2D rb;
     private float direcaoHorizontal;
@@ -64,6 +67,7 @@ public class PlayerController : MonoBehaviour
     {
         scriptVida = GetComponent<VidaJogador>();
         rb = GetComponent<Rigidbody2D>();
+        colisorRaposa = GetComponent<CapsuleCollider2D>();
         // Pega as referências do Animator e do SpriteRenderer no GameObject da Raposa
         anim = GetComponent<Animator>();
         sprite = GetComponent<SpriteRenderer>();
@@ -82,6 +86,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnDisable()
     {
+        RestaurarPlataforma();
         moverAcao.Disable();
         pularAcao.Disable();
         dashAcao.Disable();
@@ -90,7 +95,14 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         // 1. Atualiza a checagem de chão constante
+        AtualizarDescida();
         estaNoChao = Physics2D.OverlapCircle(checadorDeChao.position, 0.2f, camadaChao);
+        if (plataformaIgnorada != null)
+        {
+            estaNoChao = false;
+            foreach (var chao in Physics2D.OverlapCircleAll(checadorDeChao.position, 0.2f, camadaChao))
+                if (chao != plataformaIgnorada && !chao.isTrigger) { estaNoChao = true; break; }
+        }
 
         // 2. ATUALIZA AS ANIMAÇÕES NO ANIMATOR (Acontece sempre, mesmo durante o dash)
         AtualizarAnimacoes();
@@ -121,6 +133,44 @@ public class PlayerController : MonoBehaviour
         }
         
         GerenciarSomPassos();
+    }
+
+    private void AtualizarDescida()
+    {
+        if (colisorRaposa == null) return;
+        if (plataformaIgnorada != null)
+        {
+            if (!plataformaIgnorada.enabled ||
+                !colisorRaposa.bounds.Intersects(plataformaIgnorada.bounds))
+                RestaurarPlataforma();
+            else return;
+        }
+
+        if (estaNoDash || Keyboard.current == null ||
+            !Keyboard.current.downArrowKey.wasPressedThisFrame) return;
+
+        int quantidade = colisorRaposa.GetContacts(contatosPlataforma);
+        for (int i = 0; i < quantidade; i++)
+        {
+            var contato = contatosPlataforma[i];
+            if (contato.normal.y < 0.5f) continue;
+            var plataforma = contato.collider == colisorRaposa ? contato.otherCollider : contato.collider;
+            if (plataforma == null || !plataforma.usedByEffector) continue;
+            var effector = plataforma.GetComponent<PlatformEffector2D>();
+            if (effector == null || !effector.enabled || !effector.useOneWay) continue;
+
+            plataformaIgnorada = plataforma;
+            Physics2D.IgnoreCollision(colisorRaposa, plataforma, true);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -2f));
+            break;
+        }
+    }
+
+    private void RestaurarPlataforma()
+    {
+        if (plataformaIgnorada != null && colisorRaposa != null)
+            Physics2D.IgnoreCollision(colisorRaposa, plataformaIgnorada, false);
+        plataformaIgnorada = null;
     }
 
     private void GerenciarSomPassos()
