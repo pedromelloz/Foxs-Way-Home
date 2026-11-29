@@ -129,7 +129,8 @@ public class PlayerController : MonoBehaviour
             sprite.flipX = true;  // Olhando para a esquerda
         }
 
-        if (pularAcao.WasPressedThisFrame() && estaNoChao)
+        if ((pularAcao.WasPressedThisFrame() ||
+            (teclado != null && (teclado.spaceKey.wasPressedThisFrame || teclado.wKey.wasPressedThisFrame || teclado.upArrowKey.wasPressedThisFrame))) && estaNoChao)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
         }
