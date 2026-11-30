@@ -37,6 +37,16 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Transform checadorDeChao;
     [SerializeField] private LayerMask camadaChao;
 
+    [Header("Wall Jump e Wall Slide")]
+    [SerializeField] private bool habilitarWallJump = true;
+    [SerializeField] private float velocidadeDeslizamento = 2f;
+    [SerializeField] private float impulsoHorizontalParede = 9f;
+    [SerializeField] private float impulsoVerticalParede = 12f;
+    [SerializeField] private float duracaoBloqueioParede = 0.18f;
+    private float fimBloqueioParede;
+    private float direcaoSaltoParede;
+    private readonly ContactPoint2D[] contatosParede = new ContactPoint2D[16];
+
     [Header("Configurações de Pisão no Inimigo")]
     [SerializeField] private float forcaPuloCabeca = 8f;
 
@@ -120,7 +130,11 @@ public class PlayerController : MonoBehaviour
         }
 
         // 3. VIRA A RAPOSA (FLIP DO SPRITE)
-        if (direcaoHorizontal > 0)
+        if (Time.time < fimBloqueioParede)
+        {
+            sprite.flipX = direcaoSaltoParede < 0;
+        }
+        else if (direcaoHorizontal > 0)
         {
             sprite.flipX = false; // Olhando para a direita
         }
@@ -129,14 +143,27 @@ public class PlayerController : MonoBehaviour
             sprite.flipX = true;  // Olhando para a esquerda
         }
 
-        if ((pularAcao.WasPressedThisFrame() ||
-            (teclado != null && (teclado.spaceKey.wasPressedThisFrame || teclado.wKey.wasPressedThisFrame || teclado.upArrowKey.wasPressedThisFrame))) && estaNoChao)
+        bool pediuPulo = pularAcao.WasPressedThisFrame() ||
+            (teclado != null && (teclado.spaceKey.wasPressedThisFrame || teclado.wKey.wasPressedThisFrame || teclado.upArrowKey.wasPressedThisFrame));
+        if (pediuPulo)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
+            if (estaNoChao)
+            {
+                fimBloqueioParede = 0f;
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
+            }
+            else if (habilitarWallJump && Time.time >= fimBloqueioParede && DetectarParede(out float normalX))
+            {
+                direcaoSaltoParede = Mathf.Sign(normalX);
+                fimBloqueioParede = Time.time + duracaoBloqueioParede;
+                rb.linearVelocity = new Vector2(direcaoSaltoParede * impulsoHorizontalParede, impulsoVerticalParede);
+                sprite.flipX = direcaoSaltoParede < 0;
+            }
         }
 
         if (dashAcao.WasPressedThisFrame() && podeDash)
         {
+            fimBloqueioParede = 0f;
             StartCoroutine(ExecutarDash());
         }
         
@@ -211,7 +238,35 @@ public class PlayerController : MonoBehaviour
         velocidadeVerticalAntesDaFisica = rb.linearVelocity.y;
         if (estaNoDash) return;
 
-        rb.linearVelocity = new Vector2(direcaoHorizontal * velocidade, rb.linearVelocity.y);
+        if (estaNoChao && rb.linearVelocity.y <= 0f) fimBloqueioParede = 0f;
+        if (Time.time < fimBloqueioParede) return;
+
+        float vertical = rb.linearVelocity.y;
+        if (habilitarWallJump && !estaNoChao && vertical < 0f &&
+            DetectarParede(out float normalX) && direcaoHorizontal * normalX < -0.1f)
+            vertical = Mathf.Max(vertical, -Mathf.Abs(velocidadeDeslizamento));
+
+        rb.linearVelocity = new Vector2(direcaoHorizontal * velocidade, vertical);
+    }
+
+    private bool DetectarParede(out float normalX)
+    {
+        normalX = 0f;
+        if (colisorRaposa == null) return false;
+        int quantidade = colisorRaposa.GetContacts(contatosParede);
+        for (int i = 0; i < quantidade; i++)
+        {
+            var contato = contatosParede[i];
+            var parede = contato.collider == colisorRaposa ? contato.otherCollider : contato.collider;
+            if (parede == null || parede.isTrigger || parede.usedByEffector ||
+                (camadaChao.value & (1 << parede.gameObject.layer)) == 0 ||
+                parede.CompareTag("hitkill") || parede.CompareTag("Dano") ||
+                parede.CompareTag("Inimigo")) continue;
+            if (Mathf.Abs(contato.normal.x) < 0.8f || Mathf.Abs(contato.normal.y) > 0.5f) continue;
+            normalX = contato.normal.x;
+            return true;
+        }
+        return false;
     }
 
     // Método responsável por mandar as variáveis para o Animator Controller
