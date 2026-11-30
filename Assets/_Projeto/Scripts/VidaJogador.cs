@@ -7,6 +7,13 @@ public class VidaJogador : MonoBehaviour
     [Header("Configurações de Vida")]
     [SerializeField] private int vidaMaxima = 3;
     private int vidaAtual;
+    private static int? vidaEntreFases;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ReiniciarSessao()
+    {
+        vidaEntreFases = null;
+    }
 
     [Header("Interface de Vidas (UI)")]
     // Arraste os 3 objetos de imagem de coração para esta lista no Inspector
@@ -17,13 +24,19 @@ public class VidaJogador : MonoBehaviour
 
     void Start()
     {
-        vidaAtual = vidaMaxima;
+        // A primeira fase inicia uma nova partida.
+        if (SceneManager.GetActiveScene().name == "Level01_Main")
+            vidaEntreFases = null;
+
+        vidaAtual = Mathf.Clamp(vidaEntreFases ?? vidaMaxima, 0, vidaMaxima);
+        vidaEntreFases = vidaAtual;
         AtualizarInterfaceVida();
     }
 
     public void TomarDano(int quantidade)
     {
-        vidaAtual -= quantidade;
+        vidaAtual = Mathf.Clamp(vidaAtual - quantidade, 0, vidaMaxima);
+        vidaEntreFases = vidaAtual;
         AtualizarInterfaceVida();
         //PlayerController.PlayOneShot(somDano);
         
@@ -32,6 +45,17 @@ public class VidaJogador : MonoBehaviour
         {
             Morrer();
         }
+    }
+
+    public bool RecuperarVida(int quantidade)
+    {
+        if (quantidade <= 0 || vidaAtual <= 0 || vidaAtual >= vidaMaxima)
+            return false;
+
+        vidaAtual = Mathf.Min(vidaAtual + quantidade, vidaMaxima);
+        vidaEntreFases = vidaAtual;
+        AtualizarInterfaceVida();
+        return true;
     }
 
     // Método que liga/desliga os corações na tela baseado na vida atual
@@ -52,6 +76,7 @@ public class VidaJogador : MonoBehaviour
 
     private void Morrer()
     {
+        vidaEntreFases = null;
         int cenaAtual = SceneManager.GetActiveScene().buildIndex;
         SceneManager.LoadScene(cenaAtual);
     }
