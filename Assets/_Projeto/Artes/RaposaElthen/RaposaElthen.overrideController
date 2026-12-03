@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: RaposaElthen
+  m_Controller: {fileID: 9100000, guid: 59ca30e47300bd1428695e4b11e1819b, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 8e96ad239974c4a48a3336f8addac1b0, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 08ff8e0948046704cab44dc64681509b, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 2d38fe9fd6849a646866208df1a0917c, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: ca33e74b5bf64154eaf6910796cc8b1f, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: b2314d8b4636b484e8eaf3e4066ff280, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 2eefc4b97045f714dae41d78cf03f352, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: e37af1957269ac6458d158d552f3e94f, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: fdb670ee730a7694894d7d0c21dc789f, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 6ce7775ad3a041741889ea101ad293f3, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: adbc2fd406edcba438d7c0bbb69ca325, type: 2}

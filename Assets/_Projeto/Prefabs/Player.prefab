@@ -1035,7 +1035,7 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2838263819315806477, guid: 61109a97dbc628f439849e20341b290c, type: 3}
+  m_Sprite: {fileID: 1263449661410444649, guid: 06c89dedc600367468c044882bae2516, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1205,7 +1205,9 @@ MonoBehaviour:
   camadaChao:
     serializedVersion: 2
     m_Bits: 64
+  duracaoBloqueioParede: 0.3
   forcaPuloCabeca: 8
+  poseAgarradaParede: {fileID: 2224759616377494063, guid: 06c89dedc600367468c044882bae2516, type: 3}
 --- !u!114 &8189499954189964531
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1234,7 +1236,7 @@ Animator:
   m_GameObject: {fileID: 9015468108131366648}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 7368679541971a141834b904bd94ed36, type: 2}
+  m_Controller: {fileID: 22100000, guid: 13e6ea15ed62baa4fbc86f00c2429f1e, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

@@ -1,13 +1,22 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI; // Importante para controlar as imagens da UI
+using UnityEngine.UI;
 
 public class VidaJogador : MonoBehaviour
 {
-    [Header("Configurações de Vida")]
     [SerializeField] private int vidaMaxima = 3;
-    private int vidaAtual;
+    [SerializeField] private Image[] iconesCoracao;
+    [SerializeField] private AudioClip somDano;
+
+    private static readonly int GatilhoDano = Animator.StringToHash("sofreuDano");
+    private static readonly int ParametroMorto = Animator.StringToHash("morto");
+    private static readonly int EstadoMorte = Animator.StringToHash("Base Layer.Raposa_Death");
     private static int? vidaEntreFases;
+    private int vidaAtual;
+    private bool morrendo;
+    private Animator animator;
+    private PlayerController movimento;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ReiniciarSessao()
@@ -15,16 +24,10 @@ public class VidaJogador : MonoBehaviour
         vidaEntreFases = null;
     }
 
-    [Header("Interface de Vidas (UI)")]
-    // Arraste os 3 objetos de imagem de coração para esta lista no Inspector
-    [SerializeField] private Image[] iconesCoracao;
-
-    [Header("Áudio de Dano")]
-    [SerializeField] private AudioClip somDano;
-
-    void Start()
+    private void Start()
     {
-        // A primeira fase inicia uma nova partida.
+        animator = GetComponent<Animator>();
+        movimento = GetComponent<PlayerController>();
         if (SceneManager.GetActiveScene().name == "Level01_Main")
             vidaEntreFases = null;
 
@@ -35,16 +38,21 @@ public class VidaJogador : MonoBehaviour
 
     public void TomarDano(int quantidade)
     {
-        vidaAtual = Mathf.Clamp(vidaAtual - quantidade, 0, vidaMaxima);
+        if (morrendo || quantidade <= 0) return;
+
+        vidaAtual = Mathf.Max(0, vidaAtual - quantidade);
         vidaEntreFases = vidaAtual;
         AtualizarInterfaceVida();
-        //PlayerController.PlayOneShot(somDano);
-        
 
-        if (vidaAtual <= 0)
+        if (vidaAtual > 0)
         {
-            Morrer();
+            if (animator != null) animator.SetTrigger(GatilhoDano);
+            return;
         }
+
+        morrendo = true;
+        if (movimento != null) movimento.BloquearComandosNaMorte();
+        StartCoroutine(AguardarMorte());
     }
 
     public bool RecuperarVida(int quantidade)
@@ -58,26 +66,33 @@ public class VidaJogador : MonoBehaviour
         return true;
     }
 
-    // Método que liga/desliga os corações na tela baseado na vida atual
     private void AtualizarInterfaceVida()
     {
         for (int i = 0; i < iconesCoracao.Length; i++)
-        {
-            if (i < vidaAtual)
-            {
-                iconesCoracao[i].enabled = true; // Mostra o coração
-            }
-            else
-            {
-                iconesCoracao[i].enabled = false; // Esconde o coração
-            }
-        }
+            iconesCoracao[i].enabled = i < vidaAtual;
     }
 
-    private void Morrer()
+    private IEnumerator AguardarMorte()
     {
+        if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, EstadoMorte))
+        {
+            animator.ResetTrigger(GatilhoDano);
+            animator.SetBool(ParametroMorto, true);
+            // Permite ao Animator avaliar a transição antes de ler o progresso.
+            float prazoEntrada = Time.time + 0.5f;
+            while (animator.isActiveAndEnabled && Time.time < prazoEntrada &&
+                animator.GetCurrentAnimatorStateInfo(0).fullPathHash != EstadoMorte)
+                yield return null;
+
+            while (animator.isActiveAndEnabled)
+            {
+                AnimatorStateInfo estado = animator.GetCurrentAnimatorStateInfo(0);
+                if (estado.fullPathHash != EstadoMorte || estado.normalizedTime >= 1f) break;
+                yield return null;
+            }
+        }
+
         vidaEntreFases = null;
-        int cenaAtual = SceneManager.GetActiveScene().buildIndex;
-        SceneManager.LoadScene(cenaAtual);
+        SceneManager.LoadScene(gameObject.scene.buildIndex);
     }
 }

@@ -22,22 +22,19 @@ public class Goblin_bomba : MonoBehaviour
 
     void Start()
     {
-        Animator anim = GetComponent<Animator>();
+        if (anim == null) anim = GetComponent<Animator>();
         sprite = GetComponent<SpriteRenderer>();
-
-        if (player == null)
-        {
-            GameObject objPlayer = GameObject.FindGameObjectWithTag("Player");
-            if (objPlayer != null)
-            {
-                player = objPlayer.transform;
-            }
-        }
     }
 
     void Update()
     {
-        if (player == null) return;
+        // O prefab pode vir com uma referência ao asset Player, em vez da instância.
+        if (player == null || !player.gameObject.scene.IsValid())
+        {
+            var raposa = FindAnyObjectByType<PlayerController>();
+            if (raposa == null) return;
+            player = raposa.transform;
+        }
 
         float distancia = Vector2.Distance(transform.position, player.position);
 
@@ -56,7 +53,7 @@ public class Goblin_bomba : MonoBehaviour
             }
 
             // Lógica do temporizador de ataque
-            anim.SetBool("Atacou", true);
+            if (anim != null) anim.SetBool("Atacou", true);
             cronometroAtaque += Time.deltaTime;
             if (cronometroAtaque >= tempoEntreAtaques)
             {
@@ -71,7 +68,7 @@ public class Goblin_bomba : MonoBehaviour
                 playerNaVisao = false;
                 Debug.Log("Player SAIU da visão!");
                 cronometroAtaque = 0;
-                anim.SetBool("Atacou", false);
+                if (anim != null) anim.SetBool("Atacou", false);
             }
 
             // Reseta o cronômetro para atacar imediatamente quando o player voltar a entrar na visão
@@ -87,8 +84,17 @@ public class Goblin_bomba : MonoBehaviour
             return;
         }
 
-        // Ponto de origem do lançamento (usa a própria posição do inimigo se o ponto não for especificado)
-        Vector2 posicaoOrigem = pontoDeLancamento != null ? pontoDeLancamento.position : transform.position;
+        Vector2 destino = player.position;
+        Vector2 posicaoOrigem = transform.position;
+        if (pontoDeLancamento != null)
+        {
+            float distanciaHorizontal = destino.x - posicaoOrigem.x;
+            float alcanceOrigem = Mathf.Abs(pontoDeLancamento.position.x - posicaoOrigem.x);
+            // Espelha a origem sem colocá-la além de uma raposa muito próxima.
+            posicaoOrigem.x += Mathf.Sign(distanciaHorizontal) *
+                Mathf.Min(alcanceOrigem, Mathf.Abs(distanciaHorizontal) * 0.5f);
+            posicaoOrigem.y = pontoDeLancamento.position.y;
+        }
         // Instancia a bomba
         GameObject novaBombaObj = Instantiate(Bomba, posicaoOrigem, Quaternion.identity);
         Bomba bombaScript = novaBombaObj.GetComponent<Bomba>();
@@ -96,7 +102,7 @@ public class Goblin_bomba : MonoBehaviour
         if (bombaScript != null)
         {
             // Lança a bomba em arco até a posição atual do Player
-            bombaScript.Lancar(player.position, alturaDoArco);
+            bombaScript.Lancar(destino, alturaDoArco);
         }
         
     }

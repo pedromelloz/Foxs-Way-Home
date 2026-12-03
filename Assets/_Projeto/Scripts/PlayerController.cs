@@ -27,6 +27,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float cooldownDash = 1f;
     private bool podeDash = true;
     private bool estaNoDash;
+    private bool comandosBloqueados;
 
     [Header("Inputs (Configure no Inspector)")]
     [SerializeField] private InputAction moverAcao;
@@ -41,12 +42,21 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private bool habilitarWallJump = true;
     [SerializeField] private float velocidadeDeslizamento = 2f;
     [SerializeField] private float impulsoHorizontalParede = 9f;
-    [SerializeField] private float impulsoVerticalParede = 12f;
-    [SerializeField] private float duracaoBloqueioParede = 0.18f;
+    private const float VelocidadeInicialDeslizamento = 0.5f;
+    private const float TempoAceleracaoDeslizamento = 0.35f;
+    private const float AtrasoGravidadeExtra = 0.45f;
+    private const float TempoAceleracaoQueda = 0.35f;
+    private const float MultiplicadorGravidadeMaxima = 1.5f;
+    private float tempoDeslizamento;
+    private float tempoQuedaLivre;
+    private float ladoDeslizamento;
+    [SerializeField] private float duracaoBloqueioParede = 0.3f;
     private float fimBloqueioParede;
     private float direcaoSaltoParede;
     private readonly RaycastHit2D[] contatosParede = new RaycastHit2D[16];
-    private bool saltoParedeAtivo;
+    private const float ToleranciaMesmaParede = 0.25f;
+    private bool saltouDaParede;
+    private float posicaoUltimaParede;
     private PhysicsMaterial2D materialSemAtrito;
     private PhysicsMaterial2D materialOriginal;
 
@@ -68,6 +78,28 @@ public class PlayerController : MonoBehaviour
     // --- COMPONENTES ADICIONADOS PARA ANIMAÇÃO ---
     private Animator anim;
     private SpriteRenderer sprite;
+    [SerializeField] private Sprite poseAgarradaParede;
+    private const float DuracaoPoseParede = 0.12f;
+    private static readonly int EstadoDano = Animator.StringToHash("Raposa_Hit");
+    private static readonly int EstadoMorte = Animator.StringToHash("Raposa_Death");
+    private SpriteRenderer spriteParede;
+    private float progressoPoseParede;
+    private float ladoPoseParede;
+
+    public void BloquearComandosNaMorte()
+    {
+        comandosBloqueados = true;
+        rb.linearVelocity = Vector2.zero;
+        RestaurarPoseParede();
+    }
+
+    private void RestaurarPoseParede()
+    {
+        progressoPoseParede = 0f;
+        if (spriteParede == null) return;
+        spriteParede.enabled = false;
+        if (sprite != null) sprite.forceRenderingOff = false;
+    }
 
     public void TomarDano()
     {
@@ -113,6 +145,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnDisable()
     {
+        RestaurarPoseParede();
         RestaurarPlataforma();
         moverAcao.Disable();
         pularAcao.Disable();
@@ -121,6 +154,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (comandosBloqueados) return;
         // 1. Atualiza a checagem de chão constante
         AtualizarDescida();
         estaNoChao = Physics2D.OverlapCircle(checadorDeChao.position, 0.2f, camadaChao);
@@ -130,6 +164,11 @@ public class PlayerController : MonoBehaviour
             foreach (var chao in Physics2D.OverlapCircleAll(checadorDeChao.position, 0.2f, camadaChao))
                 if (chao != plataformaIgnorada && !chao.isTrigger) { estaNoChao = true; break; }
         }
+
+        // A sonda dos pés pode sobrepor uma parede; apoio vertical é o que
+        // diferencia esse contato lateral de um salto iniciado no chão.
+        if (estaNoChao && habilitarWallJump && DetectarParedeVisual(out _))
+            estaNoChao = false;
 
         // 2. ATUALIZA AS ANIMAÇÕES NO ANIMATOR (Acontece sempre, mesmo durante o dash)
         AtualizarAnimacoes();
@@ -168,26 +207,23 @@ public class PlayerController : MonoBehaviour
             if (estaNoChao)
             {
                 fimBloqueioParede = 0f;
-                saltoParedeAtivo = false;
+                saltouDaParede = false;
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x, forcaPulo);
             }
-            else if (habilitarWallJump && DetectarParede(out float normalX) &&
-                (Time.time >= fimBloqueioParede || Mathf.Sign(normalX) != direcaoSaltoParede))
+            else if (habilitarWallJump && DetectarParede(out float normalX, out float posicaoParede) &&
+                !EhParedeDoUltimoSalto(normalX, posicaoParede))
             {
                 direcaoSaltoParede = Mathf.Sign(normalX);
-                saltoParedeAtivo = true;
+                saltouDaParede = true;
+                posicaoUltimaParede = posicaoParede;
                 fimBloqueioParede = Time.time + duracaoBloqueioParede;
-                rb.linearVelocity = new Vector2(direcaoSaltoParede * impulsoHorizontalParede, impulsoVerticalParede);
+                rb.linearVelocity = new Vector2(direcaoSaltoParede * impulsoHorizontalParede, forcaPulo);
                 sprite.flipX = direcaoSaltoParede < 0;
             }
         }
 
-        if (dashAcao.WasPressedThisFrame() && podeDash)
-        {
-            fimBloqueioParede = 0f;
-            saltoParedeAtivo = false;
+        if (dashAcao.WasPressedThisFrame() && podeDash && Time.time >= fimBloqueioParede)
             StartCoroutine(ExecutarDash());
-        }
         
         GerenciarSomPassos();
     }
@@ -257,43 +293,83 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (comandosBloqueados) return;
         velocidadeVerticalAntesDaFisica = rb.linearVelocity.y;
-        if (estaNoDash) return;
+        if (estaNoDash)
+        {
+            ResetarAceleracaoQueda();
+            return;
+        }
 
         if (estaNoChao && rb.linearVelocity.y <= 0f)
         {
             fimBloqueioParede = 0f;
-            saltoParedeAtivo = false;
+            saltouDaParede = false;
         }
 
         float vertical = rb.linearVelocity.y;
         float normalX = 0f;
-        bool naParede = habilitarWallJump && !estaNoChao && DetectarParede(out normalX);
-        if (naParede && saltoParedeAtivo && Mathf.Sign(normalX) != direcaoSaltoParede)
+        float posicaoParede = 0f;
+        bool naParede = habilitarWallJump && !estaNoChao && DetectarParede(out normalX, out posicaoParede);
+        if (naParede && saltouDaParede && !EhParedeDoUltimoSalto(normalX, posicaoParede))
+            saltouDaParede = false;
+        if (Time.time < fimBloqueioParede)
         {
-            saltoParedeAtivo = false;
-            fimBloqueioParede = 0f;
+            ResetarAceleracaoQueda();
+            return;
         }
-        if (Time.time < fimBloqueioParede) return;
 
         float horizontal = direcaoHorizontal * velocidade;
-        if (naParede && vertical <= 0f)
+        bool deslizando = naParede && vertical <= 0f && horizontal * normalX <= 0.1f;
+        if (deslizando)
         {
-            vertical = -Mathf.Min(Mathf.Abs(velocidadeDeslizamento),
-                Mathf.Max(0.5f, -vertical));
+            if (ladoDeslizamento != normalX) tempoDeslizamento = 0f;
+            ladoDeslizamento = normalX;
+            float limite = Mathf.Abs(velocidadeDeslizamento);
+            float inicial = Mathf.Min(VelocidadeInicialDeslizamento, limite);
+            float progresso = Mathf.Clamp01(tempoDeslizamento / TempoAceleracaoDeslizamento);
+            float alvo = Mathf.Lerp(inicial, limite, progresso);
+            // O passo físico soma a gravidade depois do FixedUpdate.
+            vertical = -alvo - Physics2D.gravity.y * rb.gravityScale * Time.fixedDeltaTime;
+            tempoDeslizamento += Time.fixedDeltaTime;
+            tempoQuedaLivre = 0f;
             if (horizontal * normalX < 0f) horizontal = 0f;
         }
-        if (saltoParedeAtivo)
+        else
         {
-            if (Mathf.Abs(direcaoHorizontal) > 0.1f) saltoParedeAtivo = false;
-            else horizontal = direcaoSaltoParede * impulsoHorizontalParede;
+            tempoDeslizamento = 0f;
+            ladoDeslizamento = 0f;
+            tempoQuedaLivre = !estaNoChao && vertical < 0f ? tempoQuedaLivre + Time.fixedDeltaTime : 0f;
         }
         rb.linearVelocity = new Vector2(horizontal, vertical);
+
+        float progressoQueda = Mathf.Clamp01((tempoQuedaLivre - AtrasoGravidadeExtra) / TempoAceleracaoQueda);
+        if (progressoQueda > 0f)
+        {
+            float adicional = (MultiplicadorGravidadeMaxima - 1f) * Mathf.SmoothStep(0f, 1f, progressoQueda);
+            rb.AddForce(Physics2D.gravity * (rb.gravityScale * rb.mass * adicional));
+        }
     }
 
-    private bool DetectarParede(out float normalX)
+    private void ResetarAceleracaoQueda()
+    {
+        tempoDeslizamento = 0f;
+        tempoQuedaLivre = 0f;
+        ladoDeslizamento = 0f;
+    }
+
+    private bool EhParedeDoUltimoSalto(float normalX, float posicaoParede)
+    {
+        return saltouDaParede && normalX == direcaoSaltoParede &&
+            Mathf.Abs(posicaoParede - posicaoUltimaParede) <= ToleranciaMesmaParede;
+    }
+
+    private bool DetectarParede(out float normalX) => DetectarParede(out normalX, out _);
+
+    private bool DetectarParede(out float normalX, out float posicaoParede)
     {
         normalX = 0f;
+        posicaoParede = 0f;
         if (colisorRaposa == null) return false;
         var filtro = new ContactFilter2D();
         filtro.SetLayerMask(camadaChao);
@@ -313,9 +389,99 @@ public class PlayerController : MonoBehaviour
                 if (contato.distance >= menorDistancia) continue;
                 menorDistancia = contato.distance;
                 normalX = -lado;
+                Bounds limites = colisorRaposa.bounds;
+                posicaoParede = lado < 0 ? limites.min.x - contato.distance : limites.max.x + contato.distance;
             }
         }
         return normalX != 0f;
+    }
+
+    private void LateUpdate()
+    {
+        if (sprite == null || !habilitarWallJump || colisorRaposa == null) return;
+
+        int estado = anim != null ? anim.GetCurrentAnimatorStateInfo(0).shortNameHash : 0;
+        if (comandosBloqueados || estado == EstadoDano || estado == EstadoMorte)
+        {
+            RestaurarPoseParede();
+            return;
+        }
+
+        float lado = 0f;
+        if (!estaNoDash &&
+            Time.time >= fimBloqueioParede && rb.linearVelocity.y <= 0f &&
+            DetectarParedeVisual(out float normal) && direcaoHorizontal * normal <= 0.1f)
+        {
+            lado = -normal;
+        }
+
+        if (progressoPoseParede == 0f) ladoPoseParede = lado;
+        bool agarrada = lado != 0f && lado == ladoPoseParede;
+        progressoPoseParede = Mathf.MoveTowards(progressoPoseParede, agarrada ? 1f : 0f,
+            Time.deltaTime / DuracaoPoseParede);
+
+        if (progressoPoseParede == 0f)
+        {
+            if (spriteParede != null) spriteParede.enabled = false;
+            if (spriteParede != null) sprite.forceRenderingOff = false;
+            return;
+        }
+
+        if (spriteParede == null)
+        {
+            var visual = new GameObject("Pose de parede");
+            visual.layer = gameObject.layer;
+            visual.transform.SetParent(transform, false);
+            spriteParede = visual.AddComponent<SpriteRenderer>();
+            spriteParede.sharedMaterial = sprite.sharedMaterial;
+            spriteParede.sortingLayerID = sprite.sortingLayerID;
+            spriteParede.sortingOrder = sprite.sortingOrder;
+            spriteParede.maskInteraction = sprite.maskInteraction;
+            spriteParede.renderingLayerMask = sprite.renderingLayerMask;
+        }
+
+        // O Animator e a lógica de direção continuam usando o SpriteRenderer original.
+        spriteParede.sprite = poseAgarradaParede != null ? poseAgarradaParede : sprite.sprite;
+        spriteParede.color = sprite.color;
+        spriteParede.flipX = ladoPoseParede < 0f;
+        spriteParede.flipY = sprite.flipY;
+        float mistura = Mathf.SmoothStep(0f, 1f, progressoPoseParede);
+        var pose = spriteParede.transform;
+        pose.localRotation = Quaternion.Euler(0f, 0f, ladoPoseParede * 90f * mistura);
+        if (spriteParede.sprite != null)
+        {
+            // Alinha o pé do sprite girado à borda da cápsula, evitando que
+            // a pose avance para dentro do tile quando a parede está próxima.
+            Bounds capsula = colisorRaposa.bounds;
+            float borda = ladoPoseParede < 0f ? capsula.min.x : capsula.max.x;
+            float bordaLocal = transform.InverseTransformPoint(new Vector3(borda, capsula.center.y, transform.position.z)).x;
+            float pe = spriteParede.sprite.bounds.min.y;
+            // Compensa a margem transparente abaixo das patas no quadro de apoio.
+            if (poseAgarradaParede != null) pe += 2f / poseAgarradaParede.pixelsPerUnit;
+            pose.localPosition = Vector3.right * ((bordaLocal + ladoPoseParede * pe) * mistura);
+        }
+        spriteParede.enabled = sprite.enabled;
+        sprite.forceRenderingOff = true;
+    }
+
+    private bool DetectarParedeVisual(out float normalX)
+    {
+        // O sensor dos pés pode alcançar uma parede lateral. Para a pose visual,
+        // só uma superfície que sustenta a cápsula conta como chão.
+        normalX = 0f;
+        int quantidade = colisorRaposa.GetContacts(contatosPlataforma);
+        for (int i = 0; i < quantidade; i++)
+        {
+            var contato = contatosPlataforma[i];
+            var apoio = contato.collider == colisorRaposa ? contato.otherCollider : contato.collider;
+            if (apoio == null || (camadaChao.value & (1 << apoio.gameObject.layer)) == 0) continue;
+            if (contato.normal.y > 0.5f && apoio != plataformaIgnorada) return false;
+            if (Mathf.Abs(contato.normal.x) >= 0.8f && Mathf.Abs(contato.normal.y) <= 0.5f &&
+                !apoio.usedByEffector && !apoio.CompareTag("hitkill") &&
+                !apoio.CompareTag("Dano") && !apoio.CompareTag("Inimigo"))
+                normalX = Mathf.Sign(contato.normal.x);
+        }
+        return normalX != 0f || DetectarParede(out normalX);
     }
 
     // Método responsável por mandar as variáveis para o Animator Controller
@@ -371,6 +537,7 @@ public class PlayerController : MonoBehaviour
     }
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        if (comandosBloqueados) return;
         if (collision.collider.CompareTag("hitkill"))
         {
             MorteInstantanea();
@@ -417,6 +584,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        if (comandosBloqueados) return;
         if (collision.CompareTag("hitkill"))
         {
             MorteInstantanea();
