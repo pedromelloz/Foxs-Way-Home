@@ -24,6 +24,8 @@ public class InimigoPatrulha : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         // Controla o tempo de patrulha
         cronometro -= Time.deltaTime;
         if (cronometro <= 0)

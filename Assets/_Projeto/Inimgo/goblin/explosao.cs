@@ -11,6 +11,8 @@ public class explosao : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         if (animator == null) return;
 
         // Verifica se a animação no estado atual chegou ao fim (tempo normalizado >= 1.0)

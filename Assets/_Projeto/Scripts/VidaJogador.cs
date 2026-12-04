@@ -36,9 +36,24 @@ public class VidaJogador : MonoBehaviour
         AtualizarInterfaceVida();
     }
 
+    public void MontarHud(RectTransform painel)
+    {
+        for (int i = 0; i < iconesCoracao.Length; i++)
+        {
+            var imagem = iconesCoracao[i];
+            var rect = imagem.rectTransform;
+            rect.SetParent(painel, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(14 + 15 * i, -13);
+            rect.sizeDelta = new Vector2(14, 12);
+            rect.localScale = Vector3.one;
+            imagem.raycastTarget = false;
+        }
+    }
+
     public void TomarDano(int quantidade)
     {
-        if (morrendo || quantidade <= 0) return;
+        if (morrendo || quantidade <= 0 || Time.timeScale <= 0f) return;
 
         vidaAtual = Mathf.Max(0, vidaAtual - quantidade);
         vidaEntreFases = vidaAtual;

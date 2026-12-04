@@ -97,12 +97,17 @@ public class AudioMenuFox : MonoBehaviour
         return null;
     }
 
-    private void ConectarControles()
+    public static void VincularPainel(GameObject painel)
     {
-        var sm = Buscar("SliderMusica");
-        var se = Buscar("SliderEfeitos");
-        var tm = Buscar("ToggleMusica");
-        var te = Buscar("ToggleEfeitos");
+        if (instancia != null) instancia.ConectarControles(painel.transform);
+    }
+
+    private void ConectarControles(Transform painel = null)
+    {
+        var sm = BuscarControle(painel, "SliderMusica");
+        var se = BuscarControle(painel, "SliderEfeitos");
+        var tm = BuscarControle(painel, "ToggleMusica");
+        var te = BuscarControle(painel, "ToggleEfeitos");
         if (sm != null)
         {
             var slider = sm.GetComponent<Slider>();
@@ -123,6 +128,14 @@ public class AudioMenuFox : MonoBehaviour
             var toggle = te.GetComponent<Toggle>();
             if (toggle != null) { toggle.SetIsOnWithoutNotify(efeitosLigados); toggle.onValueChanged.AddListener(LigarEfeitos); }
         }
+    }
+
+    private GameObject BuscarControle(Transform painel, string nome)
+    {
+        if (painel == null) return Buscar(nome);
+        foreach (var filho in painel.GetComponentsInChildren<Transform>(true))
+            if (filho.name == nome) return filho.gameObject;
+        return null;
     }
 
     public void DefinirMusica(float v) { musica = Mathf.Clamp01(v); PlayerPrefs.SetFloat(Prefix + "Musica", musica); AtualizarVolumes(); }

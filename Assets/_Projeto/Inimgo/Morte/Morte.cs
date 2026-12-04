@@ -63,6 +63,8 @@ public class Morte : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         if (player == null) return;
 
         // Atualiza os cronômetros

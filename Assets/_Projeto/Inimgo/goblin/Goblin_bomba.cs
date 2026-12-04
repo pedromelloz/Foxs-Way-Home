@@ -28,6 +28,8 @@ public class Goblin_bomba : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         // O prefab pode vir com uma referência ao asset Player, em vez da instância.
         if (player == null || !player.gameObject.scene.IsValid())
         {

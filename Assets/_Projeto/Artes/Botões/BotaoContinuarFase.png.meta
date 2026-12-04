@@ -1,25 +1,22 @@
 fileFormatVersion: 2
-guid: 4ae2a4638ddb4e649ba8fd9d6c6df487
+guid: 7c18f5a039de6b2469b7c87b3ff6d31b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1270329607349074546
-    second: key-Sheet_0
+      213: 6407283328389059377
+    second: BotaoContinuarFase_0
   - first:
-      213: -1305028796016803052
-    second: key-Sheet_1
+      213: 4987041941700985083
+    second: BotaoContinuarFase_1
   - first:
-      213: -3161604528879095563
-    second: key-Sheet_2
+      213: -5437790461453074834
+    second: BotaoContinuarFase_2
   - first:
-      213: -840960177563446369
-    second: key-Sheet_3
+      213: -843952987826414410
+    second: BotaoContinuarFase_3
   - first:
-      213: -737087755443930813
-    second: key-Sheet_4
-  - first:
-      213: 7010369960644284368
-    second: key-Sheet_5
+      213: -1984371329826022424
+    second: BotaoContinuarFase_4
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -61,7 +58,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -90,7 +87,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 2
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -115,13 +112,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: key-Sheet_0
+      name: BotaoContinuarFase_0
       rect:
         serializedVersion: 2
-        x: 3
+        x: 0
         y: 0
-        width: 10
-        height: 16
+        width: 1894
+        height: 350
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,20 +127,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 27af3b12c0e11a110800000000000000
-      internalID: 1270329607349074546
+      spriteID: 13399eb6d3e3be850800000000000000
+      internalID: 6407283328389059377
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: key-Sheet_1
+      name: BotaoContinuarFase_1
       rect:
         serializedVersion: 2
-        x: 19
-        y: 0
-        width: 10
-        height: 16
+        x: 437
+        y: 349
+        width: 14
+        height: 5
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -152,20 +149,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 41343cf693b93ede0800000000000000
-      internalID: -1305028796016803052
+      spriteID: bf0cf073938853540800000000000000
+      internalID: 4987041941700985083
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: key-Sheet_2
+      name: BotaoContinuarFase_2
       rect:
         serializedVersion: 2
-        x: 35
-        y: 0
-        width: 10
-        height: 16
+        x: 1430
+        y: 155
+        width: 17
+        height: 19
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -174,19 +171,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 5f035ef8e69bf14d0800000000000000
-      internalID: -3161604528879095563
+      spriteID: e6ef41ec2661984b0800000000000000
+      internalID: -5437790461453074834
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: key-Sheet_3
+      name: BotaoContinuarFase_3
       rect:
         serializedVersion: 2
-        x: 51
-        y: 0
-        width: 10
+        x: 1430
+        y: 139
+        width: 9
         height: 16
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -196,20 +193,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f93d4129c2f4454f0800000000000000
-      internalID: -840960177563446369
+      spriteID: 6bc1a71aa3da944f0800000000000000
+      internalID: -843952987826414410
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: key-Sheet_4
+      name: BotaoContinuarFase_4
       rect:
         serializedVersion: 2
-        x: 67
-        y: 0
-        width: 10
-        height: 16
+        x: 195
+        y: 20
+        width: 6
+        height: 7
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -218,30 +215,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3497978779655c5f0800000000000000
-      internalID: -737087755443930813
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: key-Sheet_5
-      rect:
-        serializedVersion: 2
-        x: 83
-        y: 0
-        width: 10
-        height: 16
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 0df85403656d94160800000000000000
-      internalID: 7010369960644284368
+      spriteID: 8eb10470ac81674e0800000000000000
+      internalID: -1984371329826022424
       vertices: []
       indices: 
       edges: []
@@ -250,7 +225,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -260,12 +235,11 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      key-Sheet_0: 1270329607349074546
-      key-Sheet_1: -1305028796016803052
-      key-Sheet_2: -3161604528879095563
-      key-Sheet_3: -840960177563446369
-      key-Sheet_4: -737087755443930813
-      key-Sheet_5: 7010369960644284368
+      BotaoContinuarFase_0: 6407283328389059377
+      BotaoContinuarFase_1: 4987041941700985083
+      BotaoContinuarFase_2: -5437790461453074834
+      BotaoContinuarFase_3: -843952987826414410
+      BotaoContinuarFase_4: -1984371329826022424
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

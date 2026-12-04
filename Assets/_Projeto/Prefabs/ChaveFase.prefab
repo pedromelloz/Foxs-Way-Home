@@ -83,7 +83,7 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 12
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 175b4d47b3aeb9042834c7a7f6521623, type: 3}
+  m_Sprite: {fileID: 1270329607349074546, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -153,3 +153,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChaveFase
   codigo: fase1
   amplitude: 0.12
+  quadrosBrilho:
+  - {fileID: 1270329607349074546, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
+  - {fileID: -1305028796016803052, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
+  - {fileID: -3161604528879095563, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
+  - {fileID: -840960177563446369, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
+  - {fileID: -737087755443930813, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}
+  - {fileID: 7010369960644284368, guid: 4ae2a4638ddb4e649ba8fd9d6c6df487, type: 3}

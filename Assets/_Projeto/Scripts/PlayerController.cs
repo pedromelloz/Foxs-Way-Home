@@ -154,7 +154,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (comandosBloqueados) return;
+        if (comandosBloqueados || Time.timeScale <= 0f) return;
         // 1. Atualiza a checagem de chão constante
         AtualizarDescida();
         estaNoChao = Physics2D.OverlapCircle(checadorDeChao.position, 0.2f, camadaChao);
@@ -293,7 +293,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (comandosBloqueados) return;
+        if (comandosBloqueados || Time.timeScale <= 0f) return;
         velocidadeVerticalAntesDaFisica = rb.linearVelocity.y;
         if (estaNoDash)
         {
@@ -398,6 +398,8 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (Time.timeScale <= 0f) return;
+
         if (sprite == null || !habilitarWallJump || colisorRaposa == null) return;
 
         int estado = anim != null ? anim.GetCurrentAnimatorStateInfo(0).shortNameHash : 0;
@@ -537,7 +539,7 @@ public class PlayerController : MonoBehaviour
     }
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (comandosBloqueados) return;
+        if (comandosBloqueados || Time.timeScale <= 0f) return;
         if (collision.collider.CompareTag("hitkill"))
         {
             MorteInstantanea();
@@ -584,7 +586,7 @@ public class PlayerController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (comandosBloqueados) return;
+        if (comandosBloqueados || Time.timeScale <= 0f) return;
         if (collision.CompareTag("hitkill"))
         {
             MorteInstantanea();

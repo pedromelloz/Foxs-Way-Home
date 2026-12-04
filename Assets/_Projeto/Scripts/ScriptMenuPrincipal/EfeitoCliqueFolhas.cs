@@ -12,6 +12,8 @@ public class EfeitoCliqueFolhas : MonoBehaviour
     [Header("Escurecimento da tela")]
     public CanvasGroup fadeTela;
 
+    [SerializeField] private bool tempoIndependente;
+
     private bool animando = false;
     private AudioSource audioClique;
 
@@ -24,17 +26,29 @@ public class EfeitoCliqueFolhas : MonoBehaviour
         audioClique.spatialBlend = 0f;
     }
 
+    public void TocarSom()
+    {
+        if (audioClique != null && audioClique.clip != null)
+        {
+            audioClique.Stop();
+            audioClique.volume = PlayerPrefs.GetInt("FoxAudio_EfeitosLigados", 1) == 1
+                ? 0.42f * PlayerPrefs.GetFloat("FoxAudio_Efeitos", 1f) : 0f;
+            audioClique.Play();
+        }
+    }
+
     public void Reproduzir(
         RectTransform botao,
         Action acao,
         float duracaoFade = 0.25f,
         bool manterEscuro = false,
-        GameObject folhasAlternativas = null)
+        GameObject folhasAlternativas = null,
+        Action aoConcluir = null)
     {
         if (!animando)
         {
             StartCoroutine(Executar(
-                botao, acao, duracaoFade, manterEscuro, folhasAlternativas));
+                botao, acao, duracaoFade, manterEscuro, folhasAlternativas, aoConcluir));
         }
     }
 
@@ -43,13 +57,16 @@ public class EfeitoCliqueFolhas : MonoBehaviour
         Action acao,
         float duracaoFade,
         bool manterEscuro,
-        GameObject folhasAlternativas)
+        GameObject folhasAlternativas,
+        Action aoConcluir)
     {
         animando = true;
         GameObject folhasAtivas = folhasAlternativas != null ? folhasAlternativas : folhasClique;
-        if (folhasAtivas == null || botao == null)
+        if (folhasAtivas == null || botao == null || fadeTela == null)
         {
             animando = false;
+            acao?.Invoke();
+            aoConcluir?.Invoke();
             yield break;
         }
 
@@ -63,25 +80,20 @@ public class EfeitoCliqueFolhas : MonoBehaviour
         // Reinicia as cinco animações.
         folhasAtivas.SetActive(false);
         folhasAtivas.SetActive(true);
-        // O audio acompanha diretamente o inicio da animacao.
-        if (audioClique != null && audioClique.clip != null)
-        {
-            audioClique.Stop();
-            audioClique.volume = PlayerPrefs.GetInt("FoxAudio_EfeitosLigados", 1) == 1
-                ? 0.42f * PlayerPrefs.GetFloat("FoxAudio_Efeitos", 1f) : 0f;
-            audioClique.Play();
-        }
+        TocarSom();
 
         foreach (Animator animator in
             folhasAtivas.GetComponentsInChildren<Animator>())
         {
+            if (tempoIndependente) animator.updateMode = AnimatorUpdateMode.UnscaledTime;
             animator.Rebind();
             animator.Update(0f);
         }
 
         // Espera até perto do final da queda.
-        yield return new WaitForSeconds(
-            Mathf.Max(0f, tempoAnimacao - duracaoFade));
+        float espera = Mathf.Max(0f, tempoAnimacao - duracaoFade);
+        if (tempoIndependente) yield return new WaitForSecondsRealtime(espera);
+        else yield return new WaitForSeconds(espera);
 
         // Escurece a tela suavemente.
         yield return StartCoroutine(
@@ -102,6 +114,7 @@ public class EfeitoCliqueFolhas : MonoBehaviour
         }
 
         animando = false;
+        aoConcluir?.Invoke();
     }
 
     private IEnumerator AnimarFade(
@@ -119,7 +132,7 @@ public class EfeitoCliqueFolhas : MonoBehaviour
 
         while (tempo < duracao)
         {
-            tempo += Time.deltaTime;
+            tempo += tempoIndependente ? Time.unscaledDeltaTime : Time.deltaTime;
 
             float progresso =
                 Mathf.Clamp01(tempo / duracao);

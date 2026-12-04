@@ -39,7 +39,7 @@ public class GoblinEstatico : MonoBehaviour
 
     void Update()
     {
-        if (player == null) return;
+        if (player == null || Time.timeScale <= 0f) return;
 
         // Calcula a distância atual até o Player
         float distanciaAtePlayer = Vector2.Distance(transform.position, player.position);

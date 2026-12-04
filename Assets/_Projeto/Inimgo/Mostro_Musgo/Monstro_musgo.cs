@@ -46,6 +46,8 @@ public class Monstro_musgo : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         // 1. Verifica se está tocando o chão
         ChecarChao();
 
